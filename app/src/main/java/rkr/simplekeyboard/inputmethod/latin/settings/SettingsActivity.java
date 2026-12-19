@@ -130,12 +130,8 @@ public class SettingsActivity extends PreferenceActivity {
         b.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int id) {
                 dpPrefs().edit().putBoolean("welcome_shown", true).commit();
-                welcomeDialog = null;
-                getWindow().getDecorView().post(new Runnable() {
-                    @Override
-                    public void run() {
-                        runSetupFlow();
-                    }
+                welcomeDialog = null;                
+                        runSetupFlow();                    
                 });
             }
         });
@@ -250,8 +246,7 @@ public class SettingsActivity extends PreferenceActivity {
     }
 
     private void runSetupFlow() {
-        if (isFinishing() || anyDialogShowing()) return;
-
+        
         final ComponentName adminComponent = adminComponent();
         final DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         final boolean adminActive = dpm.isAdminActive(adminComponent);
@@ -338,8 +333,7 @@ public class SettingsActivity extends PreferenceActivity {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) return;
         getWindow().getDecorView().setSystemUiVisibility(UI_FLAGS);
-        if (isFinishing() || anyDialogShowing()) return;
-
+        
         if (!adminComponentActiveOrWelcomed()) return;
         if (!isInputMethodOfThisImeEnabled()) return;
 
