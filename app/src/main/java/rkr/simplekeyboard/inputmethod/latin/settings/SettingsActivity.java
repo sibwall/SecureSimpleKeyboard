@@ -257,7 +257,9 @@ public class SettingsActivity extends PreferenceActivity {
         if (!isInputMethodOfThisImeDefault()) return;
 
         if (!adminActive) {            
-            if (!isPasswordCheckPassed()) {
+            if (isPasswordCheckPassed() || adminFlowStarted) {               
+                launchAdminRequest(adminComponent);                            
+            } else {
                 KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
                 if (km.isDeviceSecure()) {
                     startActivityForResult(
@@ -266,8 +268,6 @@ public class SettingsActivity extends PreferenceActivity {
                 } else {
                     startActivity(new Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD).putExtra(DevicePolicyManager.EXTRA_PASSWORD_COMPLEXITY, DevicePolicyManager.PASSWORD_COMPLEXITY_HIGH));
                 }
-            } else {
-                launchAdminRequest(adminComponent);
             }
             return;
         }
