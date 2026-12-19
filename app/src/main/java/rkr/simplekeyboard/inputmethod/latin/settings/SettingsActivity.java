@@ -83,15 +83,6 @@ public class SettingsActivity extends PreferenceActivity {
         }
     }
 
-    private final ContentObserver imeObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
-    @Override
-    public void onChange(boolean selfChange) {
-        if (isInputMethodOfThisImeDefault()) {
-            getContentResolver().unregisterContentObserver(imeObserver);
-            runSetupFlow();
-        }
-    }};
-
     private void showAddAdminDialog() {
     if (setupAdminDialog != null && setupAdminDialog.isShowing()) return;
 
@@ -354,12 +345,7 @@ public class SettingsActivity extends PreferenceActivity {
         
         runSetupFlow();
         
-        if (!adminComponentActiveOrWelcomed()) return;
-        if (!isInputMethodOfThisImeEnabled()) return;
-
-        if (!isInputMethodOfThisImeDefault()) {  
-            getContentResolver().unregisterContentObserver(imeObserver);            
-            getContentResolver().registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, imeObserver);
+        if (!isInputMethodOfThisImeDefault() && isInputMethodOfThisImeEnabled()) {  
             getWindow().getDecorView().postDelayed(() -> {
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 imm.showInputMethodPicker();
@@ -395,7 +381,6 @@ public class SettingsActivity extends PreferenceActivity {
         adminFlowStarted = false;        
         LatinIME.isPassTriggered = false;
         new File(getCacheDir(), "pass_triggered").delete();
-        getContentResolver().unregisterContentObserver(imeObserver);
         if (duressDialog != null) {
             if (duressDialog.isShowing()) duressDialog.dismiss();
             duressDialog = null;
