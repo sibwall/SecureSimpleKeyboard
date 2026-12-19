@@ -80,14 +80,6 @@ public class SettingsActivity extends PreferenceActivity {
         }
     }
 
-    private boolean anyDialogShowing() {
-        return (welcomeDialog != null && welcomeDialog.isShowing())
-                || (accessibilityWarnDialog != null && accessibilityWarnDialog.isShowing())
-                || (duressDialog != null && duressDialog.isShowing())
-                || (setupDialog != null && setupDialog.isShowing())
-                || (setupAdminDialog != null && setupAdminDialog.isShowing());
-    }
-
     private void showAccessibilityWarningDialog() {
         if (isPasswordCheckPassed() || accessibilityWarnDialog != null) return;
 
