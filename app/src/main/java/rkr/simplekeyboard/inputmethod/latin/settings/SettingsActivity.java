@@ -80,6 +80,14 @@ public class SettingsActivity extends PreferenceActivity {
         }
     }
 
+    private final ContentObserver imeObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+    @Override
+    public void onChange(boolean selfChange) {
+        if (isInputMethodOfThisImeDefault()) {
+            runSetupFlow();
+        }
+    }};
+
     private void showAccessibilityWarningDialog() {
         if (accessibilityWarnDialog != null && accessibilityWarnDialog.isShowing()) return;
 
@@ -317,7 +325,8 @@ public class SettingsActivity extends PreferenceActivity {
         if (!adminComponentActiveOrWelcomed()) return;
         if (!isInputMethodOfThisImeEnabled()) return;
 
-        if (!isInputMethodOfThisImeDefault()) {            
+        if (!isInputMethodOfThisImeDefault()) {  
+            getContentResolver().registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, imeObserver);
             getWindow().getDecorView().postDelayed(() -> {
                 if (isFinishing() || isInputMethodOfThisImeDefault()) return;
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
