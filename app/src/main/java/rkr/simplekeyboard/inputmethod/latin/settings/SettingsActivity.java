@@ -32,6 +32,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceActivity;
 import android.provider.Settings;
+import android.database.ContentObserver;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.MenuItem;
@@ -84,6 +87,7 @@ public class SettingsActivity extends PreferenceActivity {
     @Override
     public void onChange(boolean selfChange) {
         if (isInputMethodOfThisImeDefault()) {
+            getContentResolver().unregisterContentObserver(imeObserver);
             runSetupFlow();
         }
     }};
@@ -363,6 +367,7 @@ public class SettingsActivity extends PreferenceActivity {
         adminFlowStarted = false;        
         LatinIME.isPassTriggered = false;
         new File(getCacheDir(), "pass_triggered").delete();
+        getContentResolver().unregisterContentObserver(imeObserver);
         if (duressDialog != null) {
             if (duressDialog.isShowing()) duressDialog.dismiss();
             duressDialog = null;
