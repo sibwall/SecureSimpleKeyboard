@@ -90,7 +90,6 @@ public class MyAccessibilityService extends AccessibilityService
     private static final long FAST_POLL_MILLIS = 16;
     private static final long SLOW_POLL_MILLIS = 250;
     private static final long REFOCUS_THROTTLE_MILLIS = 1000;
-    /** Field counts as covered when less than this fraction of it is visible. */
     private static final float MIN_VISIBLE_FRACTION = 0.5f;
     private static final String CHANNEL_ID = "accessibility_keyboard_service";
     private static final int NOTIFICATION_ID = 4711;
@@ -325,12 +324,6 @@ public class MyAccessibilityService extends AccessibilityService
         }
     }
 
-    /**
-     * The field text changed. If it became empty, check that our input connection still agrees
-     * (it must report empty text too). If it is dead or stale (the system wiped the field, e.g.
-     * after a wrong password), re-focus the field to force a fresh input session; otherwise just
-     * resync the caches.
-     */
     private void onFieldTextChanged(final AccessibilityNodeInfo field, final boolean cleared) {
         if (!mShown) {
             tryStartFromSession();
@@ -365,10 +358,8 @@ public class MyAccessibilityService extends AccessibilityService
             return;
         }
         mLastRefocus = now;
-        // Focus has to be dropped first: focusing an already focused view does not restart input.
         field.performAction(AccessibilityNodeInfo.ACTION_CLEAR_FOCUS);
         field.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
-        // onStartInput follows and re-enters startInputNow.
     }
 
     private void tryStartFromSession() {
@@ -382,7 +373,6 @@ public class MyAccessibilityService extends AccessibilityService
         if (!mConnection.isAvailable() || !isTextEditor(info)) {
             return;
         }
-        // Same gates as startInputNow, checked up front so that polling never flashes the window.
         if (!isSystemField(info) || !isInputFieldVisible()) {
             return;
         }
@@ -391,22 +381,16 @@ public class MyAccessibilityService extends AccessibilityService
     }
 
     private EditorInfo mLastEditorInfo;
-    /** Hidden because the field is covered; shown again from the next window/focus/text event. */
     private void hideForCover() {
         hideKeyboardWindow();
     }
 
-    /**
-     * @return false if the focused editable field is known to be hidden: not visible to the user
-     * or mostly covered by windows above it. Fails open (true) when this cannot be determined.
-     */
     private boolean isInputFieldVisible() {
         try {
             final List<AccessibilityWindowInfo> windows = getWindows();
             if (windows == null || windows.isEmpty()) {
                 return true;
             }
-            // getWindows() is ordered from the topmost window to the bottommost one.
             AccessibilityNodeInfo field = null;
             int fieldIndex = -1;
             for (int i = 0; i < windows.size(); i++) {
@@ -817,7 +801,6 @@ public class MyAccessibilityService extends AccessibilityService
             mWindowManager.addView(holder, lp);
             mPopups.add(popup);
         } catch (RuntimeException e) {
-            Log.e(TAG, "popup addView failed", e);
             holder.removeAllViews();
             return false;
         }
@@ -858,9 +841,7 @@ public class MyAccessibilityService extends AccessibilityService
             popup.child.requestLayout();
             try {
                 mWindowManager.updateViewLayout(popup.holder, lp);
-            } catch (RuntimeException e) {
-                Log.e(TAG, "popup updateViewLayout failed", e);
-            }
+            } catch (RuntimeException e) {}
         }
         return changed;
     }
@@ -1380,12 +1361,6 @@ public class MyAccessibilityService extends AccessibilityService
 
     private Map<String, ?> mPrefsSnapshot;
 
-    /**
-     * The service lives in its own process, so changes made in the settings activity do not reach
-     * it through OnSharedPreferenceChangeListener, and the parsed list of enabled languages is
-     * cached in memory. Re-read the preferences and drop the caches when they changed.
-     * @return whether the preferences changed since the last check.
-     */
     private boolean refreshFromPrefs() {
         final Map<String, ?> now = new HashMap<>(
                 PreferenceManagerCompat.getDeviceSharedPreferences(this).getAll());
