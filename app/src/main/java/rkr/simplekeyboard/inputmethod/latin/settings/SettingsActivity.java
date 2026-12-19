@@ -256,11 +256,7 @@ public class SettingsActivity extends PreferenceActivity {
         
         if (!isInputMethodOfThisImeDefault()) return;
 
-        if (!adminActive) {
-            if (adminFlowStarted) {
-                launchAdminRequest(adminComponent);
-                return;
-            }
+        if (!adminActive) {            
             if (!isPasswordCheckPassed()) {
                 KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
                 if (km.isDeviceSecure()) {
