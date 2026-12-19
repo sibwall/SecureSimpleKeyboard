@@ -81,7 +81,7 @@ public class SettingsActivity extends PreferenceActivity {
     }
 
     private void showAccessibilityWarningDialog() {
-        if (accessibilityWarnDialog != null && alertDialog.isShowing()) return;
+        if (accessibilityWarnDialog != null && accessibilityWarnDialog.isShowing()) return;
 
         final boolean russian = "ru".equals(Locale.getDefault().getLanguage());
 
