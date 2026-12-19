@@ -299,7 +299,7 @@ public class SettingsActivity extends PreferenceActivity {
         if (!adminActive) {            
             if (isPasswordCheckPassed() || adminFlowStarted) {               
                 showAddAdminDialog();                         
-            } else if (accessibilityWarnDialog == null || !accessibilityWarnDialog.isShowing()) {
+            } else if (accessibilityWarnDialog == null) {
                 KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
                 if (km.isDeviceSecure()) {
                     startActivityForResult(
