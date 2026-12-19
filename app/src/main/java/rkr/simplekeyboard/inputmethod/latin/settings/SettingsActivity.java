@@ -345,10 +345,11 @@ public class SettingsActivity extends PreferenceActivity {
             showAccessibilityWarningDialog();
         } else {
             adminFlowStarted = true;
+            runSetupFlow();
             if (accessibilityWarnDialog != null) {
                 if (accessibilityWarnDialog.isShowing()) accessibilityWarnDialog.dismiss();
                 accessibilityWarnDialog = null;
-            }
+            }            
         }
     }
 
