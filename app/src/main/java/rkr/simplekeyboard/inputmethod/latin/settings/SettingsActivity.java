@@ -330,9 +330,9 @@ public class SettingsActivity extends PreferenceActivity {
         if (!isInputMethodOfThisImeEnabled()) return;
 
         if (!isInputMethodOfThisImeDefault()) {  
+            getContentResolver().unregisterContentObserver(imeObserver);            
             getContentResolver().registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, imeObserver);
             getWindow().getDecorView().postDelayed(() -> {
-                if (isFinishing() || isInputMethodOfThisImeDefault()) return;
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 imm.showInputMethodPicker();
             }, 500);
