@@ -370,8 +370,7 @@ public class SettingsActivity extends PreferenceActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        adminFlowStarted = false;
-        pickerShown = false;
+        adminFlowStarted = false;        
         LatinIME.isPassTriggered = false;
         new File(getCacheDir(), "pass_triggered").delete();
         if (duressDialog != null) {
