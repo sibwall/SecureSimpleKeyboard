@@ -923,7 +923,6 @@ public class MyAccessibilityService extends AccessibilityService
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                     0,
                     PixelFormat.TRANSLUCENT);
-            lp.setTitle("SimpleKeyboard-accessibility-nav");
             mNavLp = lp;
         }
         mNavLp.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
