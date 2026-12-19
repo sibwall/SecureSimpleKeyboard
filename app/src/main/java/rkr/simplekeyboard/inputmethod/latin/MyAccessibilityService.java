@@ -24,6 +24,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.Region;
+import android.graphics.RegionIterator;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -87,6 +89,9 @@ public class MyAccessibilityService extends AccessibilityService
     private static final long IME_GONE_MILLIS = 250;
     private static final long FAST_POLL_MILLIS = 16;
     private static final long SLOW_POLL_MILLIS = 250;
+    private static final long REFOCUS_THROTTLE_MILLIS = 1000;
+    /** Field counts as covered when less than this fraction of it is visible. */
+    private static final float MIN_VISIBLE_FRACTION = 0.5f;
     private static final String CHANNEL_ID = "accessibility_keyboard_service";
     private static final int NOTIFICATION_ID = 4711;
 
@@ -289,9 +294,14 @@ public class MyAccessibilityService extends AccessibilityService
     @Override
     public void onAccessibilityEvent(final AccessibilityEvent event) {
         final int type = event.getEventType();
-        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                || type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             runWorker(() -> {
                 if (mShown) {
+                    if (!isInputFieldVisible()) {
+                        hideForCover();
+                        return;
+                    }
                     mHandler.removeCallbacks(mImeWatchRunnable);
                     watchIme();
                 } else {
@@ -305,19 +315,161 @@ public class MyAccessibilityService extends AccessibilityService
                 return;
             }
             runWorker(this::tryStartFromSession);
+        } else if (type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
+            final AccessibilityNodeInfo src = event.getSource();
+            if (src == null || !src.isEditable()) {
+                return;
+            }
+            final boolean cleared = event.getItemCount() == 0;
+            runWorker(() -> onFieldTextChanged(src, cleared));
         }
+    }
+
+    /**
+     * The field text changed. If it became empty, check that our input connection still agrees
+     * (it must report empty text too). If it is dead or stale (the system wiped the field, e.g.
+     * after a wrong password), re-focus the field to force a fresh input session; otherwise just
+     * resync the caches.
+     */
+    private void onFieldTextChanged(final AccessibilityNodeInfo field, final boolean cleared) {
+        if (!mShown) {
+            tryStartFromSession();
+            return;
+        }
+        if (!cleared) {
+            return;
+        }
+        if (isConnectionStale()) {
+            refocusField(field);
+            return;
+        }
+        mInputLogic.startInput();
+        mInputLogic.reloadTextCache();
+        mKeyboardSwitcher.requestUpdatingShiftState(autoCapsState(), recapitalizeState());
+    }
+
+    private boolean isConnectionStale() {
+        if (mConnection == null || !mConnection.isAvailable()) {
+            return true;
+        }
+        final CharSequence before = mConnection.getTextBeforeCursor(1, 0);
+        final CharSequence after = mConnection.getTextAfterCursor(1, 0);
+        return before == null || after == null || before.length() > 0 || after.length() > 0;
+    }
+
+    private long mLastRefocus;
+
+    private void refocusField(final AccessibilityNodeInfo field) {
+        final long now = SystemClock.uptimeMillis();
+        if (field == null || now - mLastRefocus < REFOCUS_THROTTLE_MILLIS) {
+            return;
+        }
+        mLastRefocus = now;
+        // Focus has to be dropped first: focusing an already focused view does not restart input.
+        field.performAction(AccessibilityNodeInfo.ACTION_CLEAR_FOCUS);
+        field.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+        // onStartInput follows and re-enters startInputNow.
     }
 
     private void tryStartFromSession() {
         if (mShown || mIme == null || mConnection == null) {
             return;
         }
-        final EditorInfo info = mIme.getCurrentInputEditorInfo();
+        EditorInfo info = mIme.getCurrentInputEditorInfo();
+        if (info == null) {
+            info = mLastEditorInfo;
+        }
         if (!mConnection.isAvailable() || !isTextEditor(info)) {
+            return;
+        }
+        // Same gates as startInputNow, checked up front so that polling never flashes the window.
+        if (!isSystemField(info) || !isInputFieldVisible()) {
             return;
         }
         mEditorInfo = info;
         startInputNow(info, false);
+    }
+
+    private EditorInfo mLastEditorInfo;
+    /** Hidden because the field is covered; shown again from the next window/focus/text event. */
+    private void hideForCover() {
+        hideKeyboardWindow();
+    }
+
+    /**
+     * @return false if the focused editable field is known to be hidden: not visible to the user
+     * or mostly covered by windows above it. Fails open (true) when this cannot be determined.
+     */
+    private boolean isInputFieldVisible() {
+        try {
+            final List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows == null || windows.isEmpty()) {
+                return true;
+            }
+            // getWindows() is ordered from the topmost window to the bottommost one.
+            AccessibilityNodeInfo field = null;
+            int fieldIndex = -1;
+            for (int i = 0; i < windows.size(); i++) {
+                final AccessibilityWindowInfo w = windows.get(i);
+                if (isOwnOrImeWindow(w)) {
+                    continue;
+                }
+                final AccessibilityNodeInfo root = w.getRoot();
+                if (root == null) {
+                    continue;
+                }
+                final AccessibilityNodeInfo focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+                if (focused != null && focused.isEditable()) {
+                    field = focused;
+                    fieldIndex = i;
+                    break;
+                }
+            }
+            if (field == null) {
+                return true;
+            }
+            if (!field.isVisibleToUser()) {
+                return false;
+            }
+            final Rect bounds = new Rect();
+            field.getBoundsInScreen(bounds);
+            final Rect own = new Rect();
+            windows.get(fieldIndex).getBoundsInScreen(own);
+            if (!bounds.intersect(own) || bounds.isEmpty()) {
+                return false;
+            }
+            final Region visible = new Region(bounds);
+            for (int i = 0; i < fieldIndex; i++) {
+                final AccessibilityWindowInfo above = windows.get(i);
+                if (isOwnOrImeWindow(above)) {
+                    continue;
+                }
+                final Rect r = new Rect();
+                above.getBoundsInScreen(r);
+                if (!r.isEmpty()) {
+                    visible.op(r, Region.Op.DIFFERENCE);
+                }
+            }
+            if (visible.isEmpty()) {
+                return false;
+            }
+            long visibleArea = 0;
+            final RegionIterator it = new RegionIterator(visible);
+            final Rect piece = new Rect();
+            while (it.next(piece)) {
+                visibleArea += (long) piece.width() * piece.height();
+            }
+            final long total = (long) bounds.width() * bounds.height();
+            return total <= 0 || visibleArea >= total * MIN_VISIBLE_FRACTION;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static boolean isOwnOrImeWindow(final AccessibilityWindowInfo w) {
+        final int t = w.getType();
+        return t == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+                || t == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY;
     }
 
     @Override
@@ -1264,6 +1416,9 @@ public class MyAccessibilityService extends AccessibilityService
 
     private void handleStartInput(final EditorInfo editorInfo, final boolean restarting) {
         mEditorInfo = editorInfo;
+        if (isTextEditor(editorInfo)) {
+            mLastEditorInfo = editorInfo;
+        }
         mHandler.removeCallbacks(mHideRunnable);
 
         if (!isTextEditor(editorInfo)) {
@@ -1330,6 +1485,10 @@ public class MyAccessibilityService extends AccessibilityService
 
         if (!isSystemField(editorInfo)) {
             hideKeyboardWindow();
+            return;
+        }
+        if (!isInputFieldVisible()) {
+            hideForCover();
         }
     }
 
