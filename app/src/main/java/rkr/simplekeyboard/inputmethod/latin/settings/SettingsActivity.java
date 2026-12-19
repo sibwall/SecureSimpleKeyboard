@@ -130,9 +130,8 @@ public class SettingsActivity extends PreferenceActivity {
             public void onClick(DialogInterface dialog, int id) {
                 dpPrefs().edit().putBoolean("welcome_shown", true).commit();
                 welcomeDialog = null;                
-                        runSetupFlow();                    
-                });            
-        });
+                 runSetupFlow();                                                      
+            });
         b.setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int id) {
                 finish();
