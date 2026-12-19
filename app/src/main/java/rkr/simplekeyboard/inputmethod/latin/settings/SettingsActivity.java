@@ -259,10 +259,6 @@ public class SettingsActivity extends PreferenceActivity {
             keyboardAdd();
             return;
         }
-        if (setupDialog != null) {
-            if (setupDialog.isShowing()) setupDialog.dismiss();
-            setupDialog = null;
-        }
         
         if (!isInputMethodOfThisImeDefault()) return;
 
