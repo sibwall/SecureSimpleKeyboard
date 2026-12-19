@@ -66,8 +66,7 @@ public class SettingsActivity extends PreferenceActivity {
     private NumberPicker duressPicker;
 
     private volatile boolean disallowedToChange = false;
-    private boolean adminFlowStarted = false; 
-    private boolean pickerShown = false;
+    private boolean adminFlowStarted = false;   
 
     private void centerSecure(AlertDialog dialog) {
         Window w = dialog.getWindow();
@@ -337,16 +336,12 @@ public class SettingsActivity extends PreferenceActivity {
         if (!adminComponentActiveOrWelcomed()) return;
         if (!isInputMethodOfThisImeEnabled()) return;
 
-        if (!isInputMethodOfThisImeDefault()) {
-            pickerShown = true;
+        if (!isInputMethodOfThisImeDefault()) {            
             getWindow().getDecorView().postDelayed(() -> {
                 if (isFinishing() || isInputMethodOfThisImeDefault()) return;
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 imm.showInputMethodPicker();
             }, 500);
-        } else if (pickerShown) {
-            pickerShown = false;
-            runSetupFlow();
         }
     }
 
