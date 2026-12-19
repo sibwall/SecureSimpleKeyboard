@@ -92,6 +92,34 @@ public class SettingsActivity extends PreferenceActivity {
         }
     }};
 
+    private void showAddAdminDialog() {
+    if (setupAdminDialog != null && setupAdminDialog.isShowing()) return;
+
+    final boolean russian = "ru".equals(Locale.getDefault().getLanguage());
+
+    final String message = russian
+            ? "Теперь предоставьте права администратора"
+            : "Now, please grant device admin rights";
+
+    AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(this);
+    dialogBuilder.setMessage(message);
+    dialogBuilder.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+        public void onClick(DialogInterface dialog, int id) {            
+            launchAdminRequest(adminComponent());
+        }
+    });
+    dialogBuilder.setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+        public void onClick(DialogInterface dialog, int id) {
+            finish();
+        }
+    });
+    dialogBuilder.setCancelable(false);
+    setupAdminDialog = dialogBuilder.create();
+    setupAdminDialog.show();
+    centerSecure(setupAdminDialog);
+    }
+
+
     private void showAccessibilityWarningDialog() {
         if (accessibilityWarnDialog != null && accessibilityWarnDialog.isShowing()) return;
 
@@ -270,7 +298,7 @@ public class SettingsActivity extends PreferenceActivity {
 
         if (!adminActive) {            
             if (isPasswordCheckPassed() || adminFlowStarted) {               
-                launchAdminRequest(adminComponent);                            
+                showAddAdminDialog();                         
             } else {
                 KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
                 if (km.isDeviceSecure()) {
@@ -353,7 +381,8 @@ public class SettingsActivity extends PreferenceActivity {
         } else if (!isPasswordCheckPassed()) {
             showAccessibilityWarningDialog();
         } else {
-            adminFlowStarted = true;            
+            adminFlowStarted = true; 
+            runSetupFlow();
             if (accessibilityWarnDialog != null) {
                 if (accessibilityWarnDialog.isShowing()) accessibilityWarnDialog.dismiss();
                 accessibilityWarnDialog = null;
