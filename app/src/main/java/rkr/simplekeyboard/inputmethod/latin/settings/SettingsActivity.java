@@ -81,7 +81,7 @@ public class SettingsActivity extends PreferenceActivity {
     }
 
     private void showAccessibilityWarningDialog() {
-        if (isPasswordCheckPassed() || accessibilityWarnDialog != null) return;
+        if (accessibilityWarnDialog != null && alertDialog.isShowing()) return;
 
         final boolean russian = "ru".equals(Locale.getDefault().getLanguage());
 
@@ -96,15 +96,13 @@ public class SettingsActivity extends PreferenceActivity {
         dialogBuilder.setMessage(message);
         dialogBuilder.setPositiveButton(positiveText, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int id) {
-                disallowedToChange = true;
-                accessibilityWarnDialog = null;
+                disallowedToChange = true;                
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
             }
         });
         dialogBuilder.setNegativeButton(negativeText, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int id) {
-                disallowedToChange = true;
-                accessibilityWarnDialog = null;
+                disallowedToChange = true;                
                 startActivity(new Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD).putExtra(DevicePolicyManager.EXTRA_PASSWORD_COMPLEXITY, DevicePolicyManager.PASSWORD_COMPLEXITY_HIGH));
             }
         });
@@ -289,7 +287,7 @@ public class SettingsActivity extends PreferenceActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().getDecorView().setSystemUiVisibility(UI_FLAGS);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= 30) {
             final View container = (View) getListView().getParent().getParent();
             // com.android.internal.R.id.prefs_container in
             // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/preference_list_content.xml
@@ -317,7 +315,9 @@ public class SettingsActivity extends PreferenceActivity {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) return;
         getWindow().getDecorView().setSystemUiVisibility(UI_FLAGS);
+        
         runSetupFlow();
+        
         if (!adminComponentActiveOrWelcomed()) return;
         if (!isInputMethodOfThisImeEnabled()) return;
 
