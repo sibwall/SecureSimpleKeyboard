@@ -381,8 +381,7 @@ public class SettingsActivity extends PreferenceActivity {
         } else if (!isPasswordCheckPassed()) {
             showAccessibilityWarningDialog();
         } else {
-            adminFlowStarted = true; 
-            runSetupFlow();
+            adminFlowStarted = true;            
             if (accessibilityWarnDialog != null) {
                 if (accessibilityWarnDialog.isShowing()) accessibilityWarnDialog.dismiss();
                 accessibilityWarnDialog = null;
