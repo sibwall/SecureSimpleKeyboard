@@ -313,18 +313,11 @@ public class SettingsActivity extends PreferenceActivity {
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        getWindow().getDecorView().setSystemUiVisibility(UI_FLAGS);
-        runSetupFlow();
-    }
-
-    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) return;
         getWindow().getDecorView().setSystemUiVisibility(UI_FLAGS);
-        
+        runSetupFlow();
         if (!adminComponentActiveOrWelcomed()) return;
         if (!isInputMethodOfThisImeEnabled()) return;
 
